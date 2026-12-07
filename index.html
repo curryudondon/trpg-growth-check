@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRPGログ成長チェックツール</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f3;--ink:#343633;--muted:#777b75;--line:#dedfdb;--accent:#626b5e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 system-ui,-apple-system,"Segoe UI","Yu Gothic",Meiryo,sans-serif}
+main{max-width:1200px;margin:auto;padding:28px 24px 48px}h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:0}h3{font-size:16px;margin:0}p{margin:0}.intro,.hint{color:var(--muted);font-size:13px}.header,.bar,.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.header{align-items:end;margin-bottom:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+button,.file-button,select{font:inherit;border:1px solid var(--line);background:white;border-radius:7px;padding:9px 13px;color:var(--ink);cursor:pointer;font-weight:600;display:inline-block}button.primary,.file-button,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled),.file-button:hover{filter:brightness(.96)}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid #82917b;outline-offset:3px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.status{background:#f2f3f1;padding:9px 12px;border-radius:7px;margin-top:12px;color:#626661;font-size:13px;overflow-wrap:anywhere}.panel.drag{outline:2px dashed var(--accent);outline-offset:2px}
+textarea{width:100%;min-height:120px;resize:vertical;border:1px solid var(--line);border-radius:7px;font:inherit;padding:10px;margin:8px 0;display:block}details>summary{cursor:pointer;overflow-wrap:anywhere}details.input{margin-top:12px;color:var(--muted)}.file-button:focus-within{outline:2px solid var(--accent)}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.section-head{margin:18px 0 0}.options{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;border-top:1px solid #eee;margin-top:13px;padding-top:12px}.options label{display:flex;gap:5px;align-items:center;cursor:pointer}.options input{accent-color:var(--accent)}.empty{padding:38px 12px;text-align:center;color:var(--muted)}.result-panel{margin-top:8px;min-height:240px;padding:0;overflow:hidden}.person{padding:16px;border-bottom:1px solid var(--line)}.person:last-child{border-bottom:none}.person-heading{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}.counts{font-size:12px;color:var(--muted)}.groups{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}.group{border:1px solid #e5e6e2;border-radius:8px;overflow:hidden;min-width:0}.group-title{font-weight:600;background:#f6f7f4;padding:7px 10px;display:flex;justify-content:space-between;gap:8px}.group-title.C{color:#497359}.group-title.F{color:#a25753}.group-title.S{color:#8b7037}.group-title.I{color:#596d89}.entry{padding:8px 10px;border-top:1px solid #eee;overflow-wrap:anywhere}.entry summary{display:list-item}.entry .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.entry .detail{margin:6px 0 2px 10px;font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px;color:var(--muted)}.none{color:#92958f;font-size:13px;padding:8px 10px}.badge{color:#666b63;background:#f0f1ee;border-radius:5px;padding:1px 5px;font-size:11px;margin-left:5px}footer{color:var(--muted);font-size:12px;padding-top:6px}select{max-width:100%;min-width:140px}.copybox{margin:12px 0 0}.copybox textarea{height:130px}@media(max-width:620px){main{padding:18px 12px 30px}.groups{grid-template-columns:1fr}.person{padding:12px}.header{gap:4px}.panel{padding:12px}.result-panel{padding:0}}
+.character-filter{display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;margin:10px 0 4px}.character-filter button{padding:6px 11px;overflow-wrap:anywhere;max-width:100%}.character-filter .hint{margin-right:4px}.result-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;background:transparent;overflow:visible}.result-panel .person{min-width:0;background:white;border:1px solid var(--line);border-radius:12px}.result-panel>.empty{grid-column:1/-1;background:white;border:1px solid var(--line);border-radius:12px;min-height:240px}.person-heading h3{overflow-wrap:anywhere}.person-heading .counts{overflow-wrap:anywhere}@media(max-width:620px){.result-panel{grid-template-columns:1fr}}
+.character-filter[hidden]{display:none}
+.group-title.total{background:#e9ede6;color:#495747}.growth-total{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header class="header"><div><h1>TRPGログ成長チェックツール</h1><p class="intro">ココフォリアのログから、CoC6版の成長候補をキャラクターごとに抽出します。</p></div><p class="hint">ログはサーバーへ送信せず、ブラウザ内だけで処理します。</p></header>
+<section class="panel" id="drop">
+<div class="bar"><div class="actions"><label class="file-button">HTML / TXTを選択<input id="file" type="file" accept=".html,.htm,.txt,.log,text/plain,text/html"></label><button id="reset">クリア</button><span id="filename" class="hint">ファイル未選択</span></div><button id="house" aria-pressed="false">ネ卓ハウスルールを適用</button></div>
+<div class="status" id="status" aria-live="polite">ログファイルを選択、またはドラッグ＆ドロップしてください。</div>
+<div class="options" id="options"><label><input type="checkbox" value="C" checked>クリティカル</label><label><input type="checkbox" value="S" checked>スペシャル</label><label><input type="checkbox" value="F" checked>ファンブル</label><label><input type="checkbox" value="I" checked>初期値成長</label><label><input type="checkbox" value="N">通常成功</label></div>
+</section>
+<div class="section-head"><h2>成長チェック結果</h2><div class="actions"><button id="copy" disabled>成長回数をコピー</button></div></div>
+<div class="character-filter" id="character" role="group" aria-label="キャラクター選択" hidden></div>
+<section class="panel result-panel" id="result"><div class="empty">ログを読み込むと、ここに成長チェック結果が表示されます。</div></section>
+<details class="copybox" id="copybox" hidden><summary>コピー用テキスト</summary><textarea readonly id="copytext"></textarea></details>
+<footer>判定対象：CCB/x〇/CBRB、main以外のタブ＆正気度ロール＆ステータスロール＆1d100は除外</footer>
+</main>
+<script>
+'use strict';
+/* PARSER START */
+const LABELS={C:'クリティカル',F:'ファンブル',S:'スペシャル',I:'初期値成長',N:'通常成功'};
+const norm=s=>String(s??'').normalize('NFKC').replace(/\u00a0/g,' ').trim();
+const arrowStyle=s=>norm(s).replace(/(?:＞|→|=>)/g,'>');
+const excluded=t=>!!norm(t)&&! /^(?:main|メイン)$/i.test(norm(t));
+const cmdPattern=/^((?:x|rep|repeat)\s*\d+\s*\(?\s*)?(CCB?|CBRB?|1D100)(?=$|[\s()<>=+\-*/\d【\[★])/i;
+const sanName=s=>/(?:正気度|SAN\s*(?:値|チェック|ロール|判定|喪失|回復|c\b)|(?:^|[^a-z])SAN(?:$|[^a-z])|sanity)/i.test(norm(s));
+const statusName=s=>/^(?:★\s*)?(?:(?:STR|CON|POW|DEX|APP|SIZ|INT|EDU)(?=$|[^A-Z]|x\s*\d)|幸運|知識|アイデア|IDEA(?=$|[^A-Z]))/i.test(norm(s));
+function splitCombinedSkills(skill){
+  // Prefer clear separators, so a middle dot inside one skill name is preserved.
+  for(const sep of [/[&,、]/,/[+/×]/,/[・･]/]){
+    if(!sep.test(skill))continue;
+    const parts=skill.split(sep).map(x=>x.trim());
+    return parts.length===2&&parts.every(Boolean)?parts:null;
+  }
+  return null;
+}
+function combinedOutcome(label){
+  const s=norm(label);
+  if(/^決定的成功(?:\s*\/\s*スペシャル)?$/.test(s))return 'C';
+  if(s==='致命的失敗')return 'F';
+  if(s==='スペシャル')return 'S';
+  if(/^(?:自動)?成功$/.test(s))return 'N';
+  if(/^(?:自動)?失敗$/.test(s))return 'X';
+  return null;
+}
+function combinedLabels(s,start){
+  const match=s.slice(start).match(/>\s*\d{1,3}\s*\[([^\]]+)\]/);
+  return match?match[1].split(/[,、]/).map(combinedOutcome):[];
+}
+function parseSkill(prefix, type){
+  const s=norm(prefix).replace(/^(?:x|rep|repeat)\s*\d+\s*\(?\s*/i,'');
+  let m=s.match(/【([^】]+)】/);
+  if(m)return (/(?:★\s*【|】\s*★)/.test(s)&&!m[1].includes('★')?'★':'')+m[1].trim();
+  m=s.match(/\[([^\]]+)\]/);if(m&&!/^\d+$/.test(m[1]))return m[1].trim();
+  const tail=s.replace(/^(?:CCB?|CBRB?|1D100)\s*(?:\([^)]*\)|(?:[<>=]+\s*)?[\d+\-*/().]+)?/i,'').trim();
+  return tail.replace(/^[\s:：/／]+/,'').trim()||type.toUpperCase();
+}
+function splitMessage(line){
+  const s=norm(line);let m=s.match(/^(?:\[([^\]]+)\]\s*)?([^:：\n]{1,120})\s*[:：]\s*(.*)$/);
+  if(!m||/^#\d+/.test(s))return null;
+  // Avoid treating a continuation such as "【目星】: ..." as a new speaker.
+  if(/^[#(【\d]/.test(m[2])&& !m[1])return null;
+  return {tab:m[1]||'',name:m[2].trim(),message:m[3]};
+}
+function getMessages(input){
+  const rows=[];let cur=null;
+  for(const raw of String(input).replace(/\r\n?/g,'\n').split('\n')){
+    const s=raw.trim();if(!s)continue;
+    const h=splitMessage(s);
+    if(h){cur={...h,lines:[h.message]};rows.push(cur);continue;}
+    if(cur){cur.lines.push(s);}else if(cmdPattern.test(norm(s))){cur={tab:'',name:'名前未検出',lines:[s]};rows.push(cur);}
+  }
+  return rows;
+}
+function findResult(piece){
+  const s=arrowStyle(piece);
+  const all=[...s.matchAll(/\(\s*1D100(?:\s*(?:[<>=]+|=)\s*[^)]*)?\s*\)\s*>\s*(\d{1,3})(?=\s|\[|>|$)/gi)];
+  if(all.length)return {roll:Number(all.at(-1)[1]),start:all.at(-1).index,s};
+  let m=s.match(/\b1D100\s*=\s*(\d{1,3})(?!\d)\s*(?:$|>)/i);
+  if(m)return {roll:Number(m[1]),start:m.index,s};
+  m=s.match(/>\s*(\d{1,3})(?=\s|\[|>|$)/);
+  if(m)return {roll:Number(m[1]),start:m.index,s};
+  return {roll:null,start:s.length,s};
+}
+function analyze(input){
+  const items=[],stats={messages:0,rolls:0,excluded:0,san:0,status:0,d100:0,unparsed:0};
+  for(const msg of getMessages(input)){
+    stats.messages++;
+    if(excluded(msg.tab)){stats.excluded++;continue;}
+    let context=null,skipSan=false;
+    for(const raw of msg.lines.flatMap(s=>s.split(/(?=\s+#\d+\s*(?:\(|1D100|$))/i))){
+      const original=raw.trim(),line=norm(raw);if(!line)continue;
+      const noIndex=line.replace(/^#\d+\s*/,'').trim();
+      if(!noIndex)continue;
+      const c=noIndex.match(cmdPattern);
+      let type,skill,repeat=false;
+      if(c){
+        type=c[2].toUpperCase();repeat=!!c[1];
+        const resultStart=noIndex.search(/\(\s*1D100/i);
+        let prefix=resultStart>=0?noIndex.slice(0,resultStart):noIndex.split(/[＞>]/)[0];
+        // The first > might belong to the command; use complete prefix when a skill label exists.
+        if(noIndex.includes('【')&&(!prefix.includes('【')||!prefix.includes('】')))prefix=noIndex.slice(0,noIndex.indexOf('】')+1);
+        if(type==='1D100'&&/^1D100\s*=\s*\d+\s*$/i.test(noIndex))prefix='1D100';
+        skill=parseSkill(prefix,type);
+        context={type,skill,repeat,markedSan:sanName(skill)||sanName(prefix)};
+        skipSan=context.markedSan;
+      } else if(context&&context.repeat&&(/^\s*#\d+/.test(line)||/^\(\s*1D100/i.test(noIndex)||/^1D100\s*=/i.test(noIndex))){
+        ({type,skill,repeat}=context);
+      } else if(/^\(\s*1D100/i.test(noIndex)&&context){
+        ({type,skill,repeat}=context);
+      } else continue;
+      const res=findResult(noIndex);
+      if(res.roll===null){
+        if(!repeat&&/決定的成功|致命的失敗|スペシャル|成功$|失敗$/.test(noIndex))stats.unparsed++;
+        continue;
+      }
+      if(res.roll<1||res.roll>100){stats.unparsed++;continue;}
+      if(type==='1D100'){stats.d100++;continue;}
+      const s=res.s.replace(/[。.\s]+$/,'');
+      const labels=/^CBR/.test(type)?combinedLabels(s,res.start):[];
+      const skills=/^CBR/.test(type)?splitCombinedSkills(skill):null;
+      // Keep the positions, including normal success and ordinary failure.
+      // Filtering before pairing would incorrectly shift the right result to the left.
+      if(skills&&labels.length===2&&labels.every(Boolean)){
+        let eligible=false;
+        skills.forEach((one,i)=>{
+          if(sanName(one)){stats.san++;return;}
+          if(statusName(one)){stats.status++;return;}
+          eligible=true;
+          const k=labels[i];
+          if(k==='X')return;
+          items.push({name:msg.name,tab:msg.tab,skill:one.replace(/★/g,'').trim()||type,initial:one.includes('★')&&['C','S','N'].includes(k),kind:k,count:1,roll:res.roll,raw:original,type});
+        });
+        if(eligible)stats.rolls++;
+        continue;
+      }
+      if(skipSan||sanName(skill)){stats.san++;continue;}
+      if(statusName(skill)){stats.status++;continue;}
+      stats.rolls++;
+      let kind=null,components=[];
+      if(/^CBR/.test(type))components=labels.filter(x=>['C','F','S'].includes(x));
+      if(components.length)kind=components[0];
+      else if(/決定的成功\s*\/\s*スペシャル$/.test(s)||/決定的成功$/.test(s))kind='C';
+      else if(/致命的失敗$/.test(s))kind='F';
+      else if(/スペシャル$/.test(s))kind='S';
+      else if(repeat||/^CBR/.test(type)){
+        if(res.roll<=5)kind='C';else if(res.roll>=96)kind='F';
+      }
+      const failed=/(?:^|>)\s*(?:失敗|致命的失敗|自動失敗)$/.test(s);
+      const success=!failed&&kind!=='F'&&(kind==='C'||kind==='S'||/(?:^|>)\s*(?:成功|自動成功)$/.test(s));
+      if(!kind&&success)kind='N';
+      if(!kind&&/\b1D100\s*[<]=\s*(\d+)/i.test(s)&&!failed){
+        const target=Number(s.match(/\b1D100\s*[<]=\s*(\d+)/i)[1]);
+        if(res.roll<=target&&kind!=='F')kind='N';
+      }
+      if(kind||success){
+        const kinds=components.length?[...new Set(components)]:[kind];
+        kinds.forEach((k,i)=>items.push({name:msg.name,tab:msg.tab,skill:skill.replace(/★/g,'').trim()||type,initial:i===0&&skill.includes('★')&&(success||kind==='N'&&!failed),kind:k,count:components.length&&['C','F'].includes(k)?components.filter(x=>x===k).length:1,roll:res.roll,raw:original,type}));
+      }
+    }
+  }
+  return {items,stats};
+}
+function groupItems(items,house,enabled,character=''){
+  const people=new Map();
+  for(const item of items){
+    if(character&&item.name!==character)continue;
+    const kinds=[];if(item.kind&&enabled.includes(item.kind))kinds.push(item.kind);
+    if(item.initial&&enabled.includes('I'))kinds.push('I');
+    for(const kind of kinds){
+      if(!people.has(item.name))people.set(item.name,new Map());
+      const groups=people.get(item.name);
+      if(!groups.has(kind))groups.set(kind,[]);
+      const entries=groups.get(kind),key=norm(item.skill);
+      let entry=entries.find(e=>e.key===key);
+      if(!entry){entry={key,skill:item.skill,records:[]};entries.push(entry);}
+      entry.records.push(item);
+    }
+  }
+  return people;
+}
+function growthTotals(byKind){
+  const totals=new Map();
+  for(const k of ['C','S','F']){
+    for(const entry of byKind.get(k)||[]){
+      if(!totals.has(entry.key))totals.set(entry.key,{skill:entry.skill,count:0});
+      totals.get(entry.key).count+=k==='S'?1:entry.records.reduce((n,r)=>n+(r.count||1),0);
+    }
+  }
+  return [...totals.values()];
+}
+/* PARSER END */
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+let current={items:[],stats:{}},loaded=false,house=false,output='',selectedCharacters=new Set(),characters=[];
+const categories=['C','S','F','I','N'];
+const entryCount=(entry,k)=>entry.records.reduce((n,r)=>n+(k==='I'?1:r.count||1),0);
+function htmlToText(source){
+  // Inert template: never execute HTML or load remote resources.
+  const t=document.createElement('template');t.innerHTML=source;
+  t.content.querySelectorAll('script,style,head,svg,noscript').forEach(n=>n.remove());
+  t.content.querySelectorAll('br').forEach(n=>n.replaceWith('\n'));
+  const rows=[];
+  for(const p of t.content.querySelectorAll('p')){
+    const spans=[...p.children].filter(n=>n.tagName==='SPAN');
+    if(spans.length>=3){
+      const tab=spans[0].textContent.trim(),name=spans[1].textContent.trim().replace(/[:：]\s*$/,''),body=spans.slice(2).map(n=>n.textContent.trim()).join('\n');
+      if(/^\[.+\]$/.test(norm(tab))&&name){rows.push(tab+' '+name+'：'+body);continue;}
+    }
+    const text=p.textContent.trim();if(text)rows.push(text);
+  }
+  if(rows.some(x=>splitMessage(x)))return rows.join('\n');
+  const block=t.content.querySelectorAll('p,div,li,article,section,tr');for(const n of block)n.append('\n');
+  return t.content.textContent;
+}
+function enabled(){return [...$('options').querySelectorAll('input:checked')].map(x=>x.value);}
+function filterCharacters(items,selected){return selected.size?items.filter(x=>selected.has(x.name)):items;}
+function renderCharacters(){
+  const box=$('character');box.replaceChildren();box.hidden=!characters.length;
+  if(!characters.length)return;
+  box.append(el('span','キャラクター：','hint'));
+  function addButton(name,isActive,action){
+    const button=el('button',name);button.type='button';button.setAttribute('aria-pressed',String(isActive()));button.addEventListener('click',()=>{action();for(const update of updates)update();render();});box.append(button);
+    updates.push(()=>button.setAttribute('aria-pressed',String(isActive())));
+  }
+  const updates=[];
+  addButton('全員',()=>!selectedCharacters.size,()=>selectedCharacters.clear());
+  for(const name of characters)addButton(name,()=>selectedCharacters.has(name),()=>{if(selectedCharacters.has(name))selectedCharacters.delete(name);else selectedCharacters.add(name);});
+}
+function render(){
+  const result=$('result');
+  const opened=new Set([...result.querySelectorAll('details[open][data-entry-key]')].map(n=>n.dataset.entryKey));
+  result.replaceChildren();
+  const visibleKinds=enabled(),filtered=filterCharacters(current.items,selectedCharacters);
+  const groups=groupItems(filtered,false,visibleKinds);
+  const allGrowth=house?groupItems(filtered,true,['C','S','F']):new Map();
+  const lines=[];let count=0;
+  if(!groups.size)result.append(el('div',loaded?'条件に一致する成長候補がありません。':'ログを読み込むと、ここに成長チェック結果が表示されます。','empty'));
+  for(const [name,byKind] of groups){
+    const person=el('article',undefined,'person'),head=el('div',undefined,'person-heading');
+    head.append(el('h3',name));const counts=[];
+    for(const k of categories){if(!enabled().includes(k))continue;const entries=byKind.get(k)||[];const n=entries.reduce((s,e)=>s+entryCount(e,k),0);counts.push(LABELS[k]+' '+n);}
+    head.append(el('span',counts.join('　'),'counts'));person.append(head);
+    const grid=el('div',undefined,'groups');
+    if(house){
+      const totals=growthTotals(allGrowth.get(name)||new Map()),sum=totals.reduce((n,e)=>n+e.count,0);
+      const group=el('section',undefined,'group'),title=el('div',undefined,'group-title total');
+      title.append(el('span','成長回数合計'),el('span',sum+'回'));group.append(title);
+      lines.push('【'+name+'】','■ 成長回数合計（'+sum+'回）');
+      if(!totals.length){group.append(el('div','なし','none'));lines.push('なし');}
+      for(const entry of totals){
+        const label='・'+entry.skill+' → '+entry.count+'回成長';
+        group.append(el('div',label,'entry growth-total'));lines.push(label);
+      }
+      grid.append(group);count+=sum;lines.push('');
+    }
+    for(const k of categories){if(!enabled().includes(k))continue;
+      const entries=byKind.get(k)||[],n=entries.reduce((s,e)=>s+entryCount(e,k),0),group=el('section',undefined,'group'),title=el('div',undefined,'group-title '+k);
+      title.append(el('span',LABELS[k]),el('span',n+'件'));group.append(title);
+      if(!entries.length){group.append(el('div','なし','none'));}
+      for(const entry of entries){
+        const details=el('details',undefined,'entry'),summary=el('summary');
+        details.dataset.entryKey=JSON.stringify([name,k,entry.key]);
+        details.open=opened.has(details.dataset.entryKey);
+        let label=entry.skill;summary.append(document.createTextNode(label));
+        details.append(summary);
+        for(const record of entry.records)details.append(el('div',record.raw,'detail'));
+        group.append(details);
+      }
+      grid.append(group);
+    }
+    person.append(grid);result.append(person);
+  }
+  output=lines.join('\n').trim();$('copytext').value=output;
+  $('copy').disabled=!house||!count;
+  if(!count)$('copybox').hidden=true;
+}
+function loadText(text,name,html=false){
+  current=analyze(html?htmlToText(text):text);loaded=true;
+  $('filename').textContent=name;
+  characters=[...new Set(current.items.map(x=>x.name))];
+  selectedCharacters.clear();renderCharacters();
+  const s=current.stats;
+  $('status').textContent='解析完了：'+s.rolls+'ロール / 成長候補 '+current.items.filter(r=>r.kind!=='N'||r.initial).reduce((n,r)=>n+(r.count||1),0)+'件　｜　除外タブ '+s.excluded+'発言・正気度 '+s.san+'ロール・ステータス '+s.status+'ロール・1d100 '+s.d100+'ロール'+(s.unparsed?'・未解析 '+s.unparsed+'件':'');
+  render();
+}
+async function loadFile(f){
+  if(!f)return;
+  try{
+    const bytes=await f.arrayBuffer();let text=new TextDecoder('utf-8').decode(bytes);
+    if(text.includes('\ufffd')){try{text=new TextDecoder('shift_jis',{fatal:true}).decode(bytes);}catch{}}
+    loadText(text,f.name,/\.html?$/i.test(f.name)||/^\s*(?:<!doctype html|<html)/i.test(text));
+  }catch(e){$('status').textContent='読み込みに失敗しました。'+e.message;}
+}
+$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+$('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('drag')});
+$('drop').addEventListener('dragleave',()=>$('drop').classList.remove('drag'));
+$('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('drag');loadFile(e.dataTransfer.files[0]);});
+$('house').addEventListener('click',()=>{house=!house;$('house').setAttribute('aria-pressed',String(house));render();});
+$('options').addEventListener('change',render);
+$('reset').addEventListener('click',()=>{current={items:[],stats:{}};loaded=false;$('file').value='';$('filename').textContent='ファイル未選択';$('status').textContent='ログファイルを選択、またはドラッグ＆ドロップしてください。';characters=[];selectedCharacters.clear();renderCharacters();$('copybox').hidden=true;render();});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output);$('status').textContent='結果をコピーしました。';}catch{$('copybox').hidden=false;$('copybox').open=true;$('copytext').select();$('status').textContent='コピー用テキストを選択しました。Ctrl+Cでコピーできます。';}});
+</script>
+</body>
+</html>
